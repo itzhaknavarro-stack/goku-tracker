@@ -281,6 +281,11 @@
   }
   function exportBackup() {
     C.S.lastExportAt = new Date().toISOString(); C.save();
+    if (window.Native && window.Native.isNative) {
+      window.Native.saveBackup(`respaldo-goku-${today()}.json`, JSON.stringify(C.exportPayload(), null, 1))
+        .then(p => { toast('Respaldo guardado en ' + p); render(); }).catch(() => toast('No se pudo guardar el respaldo'));
+      return;
+    }
     const b = new Blob([JSON.stringify(C.exportPayload(), null, 1)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = `respaldo-goku-${today()}.json`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500); toast('Respaldo descargado'); render();

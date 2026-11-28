@@ -29,8 +29,19 @@
     if (t !== lastDay) { if (UI.V.day === lastDay) UI.V.day = t; UI.V.statsYm = C.D.ym(t); lastDay = t; UI.render(); }
   });
 
-  // Uso sin conexión (requiere https o localhost; abierto como archivo simplemente se omite)
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  // App instalada (APK): programa la alarma, atiende cuando suena y hace el respaldo semanal
+  const N = window.Native, native = !!(N && N.isNative);
+  if (native) {
+    N.sync(C.S.challenge);
+    N.onRing(e => window.Challenge.onRing(e && e.test));
+    const check = async () => { const r = await N.ringing(); if (r && r.ringing) window.Challenge.onRing(r.test); };
+    check();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { check(); window.Challenge.refreshAlarm(); } });
+    N.autoBackup(C);
+  }
+
+  // Uso sin conexión en el navegador (en la APK los archivos ya van dentro, no hace falta)
+  if (!native && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => { });
   }
 })();

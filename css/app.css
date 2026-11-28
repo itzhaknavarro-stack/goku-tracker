@@ -47,7 +47,7 @@ h3{font-size:14px;font-weight:700}
 .pane-head .kicker{font-size:9px;letter-spacing:2px;color:#9cafc9;font-weight:700}
 .pane-head h2{font-size:23px;letter-spacing:-.8px;margin-top:3px}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:5px 10px;border-radius:99px;border:1px solid var(--border);color:var(--text2);background:#ffffff04}
-.pill.gold{color:var(--gold);border-color:#f5c76a55}.pill.green{color:var(--green);border-color:#86ef9b55}.pill.blue{color:var(--blue);border-color:#79b7ff55}.pill.violet{color:var(--violet);border-color:#c19af855}
+.pill.gold{color:var(--gold);border-color:#f5c76a55}.pill.green{color:var(--green);border-color:#86ef9b55}.pill.blue{color:var(--blue);border-color:#79b7ff55}.pill.violet{color:var(--violet);border-color:#c19af855}.pill.red{color:#ff8a8a;border-color:#ff8a8a55}
 
 /* Botones */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 14px;border-radius:11px;border:1px solid #ffffff14;background:#1a2a3f;font-size:13px;font-weight:600}
