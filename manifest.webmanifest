@@ -1,0 +1,20 @@
+{
+  "name": "Goku · Hábitos + Inglés técnico",
+  "short_name": "Goku Tracker",
+  "description": "Tracker de hábitos con desafío matutino de metalurgia y podcasts en inglés.",
+  "start_url": "./#hoy",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a101a",
+  "theme_color": "#0a101a",
+  "lang": "es-CL",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Desafío matutino", "short_name": "Desafío", "url": "./#desafio", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Registrar hábitos", "short_name": "Hoy", "url": "./#hoy" }
+  ]
+}
