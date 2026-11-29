@@ -30,6 +30,8 @@ public class AlarmService extends Service {
     static volatile AlarmService instance;
     static volatile boolean ringing = false;
     static volatile boolean test = false;
+    /** false en nivel «Fácil»: se puede salir, descartar la notificación y usar «atrás». */
+    static volatile boolean strict = true;
 
     private MediaPlayer player;
     private Vibrator vibrator;
@@ -40,11 +42,13 @@ public class AlarmService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (ringing) return START_NOT_STICKY; // ya está sonando
         test = intent != null && intent.getBooleanExtra("test", false);
+        strict = !"easy".equals(AlarmScheduler.prefs(this).getString("level", "hard"));
         instance = this;
         ringing = true;
         startAsForeground();
         startSound();
         handler.postDelayed(autoStop, MAX_RING_MS);
+        if (strict) handler.postDelayed(repost, 15000);
         return START_NOT_STICKY;
     }
 
@@ -57,21 +61,7 @@ public class AlarmService extends Service {
             ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(ch);
         }
-        Intent open = new Intent(this, MainActivity.class)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra("ringing", true).putExtra("test", test);
-        PendingIntent pi = PendingIntent.getActivity(this, 10, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new NotificationCompat.Builder(this, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(test ? "⏰ Prueba de alarma" : "⏰ ¡Hora del desafío!")
-                .setContentText("Toca para responder las preguntas y apagar la alarma")
-                .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setPriority(NotificationCompat.PRIORITY_MAX)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setOngoing(true)
-                .setContentIntent(pi)
-                .setFullScreenIntent(pi, true)
-                .build();
+        Notification n = buildNotification();
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         } else {
@@ -79,7 +69,43 @@ public class AlarmService extends Service {
         }
     }
 
+    private Notification buildNotification() {
+        Intent open = new Intent(this, MainActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra("ringing", true).putExtra("test", test);
+        PendingIntent pi = PendingIntent.getActivity(this, 10, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return new NotificationCompat.Builder(this, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(test ? "⏰ Prueba de alarma" : "⏰ ¡Hora del desafío!")
+                .setContentText("Toca para responder las preguntas y apagar la alarma")
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOngoing(strict)
+                .setContentIntent(pi)
+                .setFullScreenIntent(pi, true)
+                .build();
+    }
+
+    /** Si alguien descarta la notificación, vuelve a aparecer (y vuelve a abrir el desafío si el teléfono está bloqueado). */
+    private final Runnable repost = new Runnable() {
+        @Override public void run() {
+            if (!ringing) return;
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                nm.notify(NOTIF_ID, buildNotification());
+            } catch (Exception ignored) { }
+            handler.postDelayed(this, 15000);
+        }
+    };
+
     private void startSound() {
+        try { // sube el volumen de alarma si estaba muy bajo
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM);
+            int min = Math.max(1, Math.round(max * 0.7f));
+            if (am.getStreamVolume(android.media.AudioManager.STREAM_ALARM) < min) am.setStreamVolume(android.media.AudioManager.STREAM_ALARM, min, 0);
+        } catch (Exception ignored) { }
         try {
             Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
             if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
@@ -114,6 +140,7 @@ public class AlarmService extends Service {
 
     void stopRinging() {
         handler.removeCallbacks(autoStop);
+        handler.removeCallbacks(repost);
         ringing = false;
         test = false;
         instance = null;
@@ -128,6 +155,7 @@ public class AlarmService extends Service {
     public void onDestroy() {
         if (ringing) {
             handler.removeCallbacks(autoStop);
+            handler.removeCallbacks(repost);
             try { if (player != null) { player.stop(); player.release(); } } catch (Exception ignored) { }
             try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) { }
             ringing = false; test = false; instance = null;

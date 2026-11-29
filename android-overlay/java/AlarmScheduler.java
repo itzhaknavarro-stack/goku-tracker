@@ -18,8 +18,8 @@ public class AlarmScheduler {
     }
 
     /** days: bit i = día i de la app (0 = lunes ... 6 = domingo). */
-    static void save(Context c, boolean enabled, int hour, int minute, int daysMask) {
-        prefs(c).edit().putBoolean("enabled", enabled).putInt("hour", hour).putInt("minute", minute).putInt("days", daysMask).apply();
+    static void save(Context c, boolean enabled, int hour, int minute, int daysMask, String level) {
+        prefs(c).edit().putBoolean("enabled", enabled).putInt("hour", hour).putInt("minute", minute).putInt("days", daysMask).putString("level", level).apply();
     }
 
     static boolean dayEnabled(Calendar cal, int mask) {

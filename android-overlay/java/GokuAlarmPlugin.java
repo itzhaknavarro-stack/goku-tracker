@@ -47,7 +47,7 @@ public class GokuAlarmPlugin extends Plugin {
             try { for (int i = 0; i < days.length(); i++) mask |= 1 << days.getInt(i); } catch (Exception ignored) { }
         }
         Context c = getContext();
-        AlarmScheduler.save(c, enabled, hour, minute, mask);
+        AlarmScheduler.save(c, enabled, hour, minute, mask, call.getString("level", "hard"));
         long next = AlarmScheduler.schedule(c);
         JSObject r = new JSObject();
         r.put("next", next);
@@ -86,6 +86,7 @@ public class GokuAlarmPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("ringing", AlarmService.ringing);
         r.put("test", AlarmService.test);
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).refreshFlags();
         call.resolve(r);
     }
 
