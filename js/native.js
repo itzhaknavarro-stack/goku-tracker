@@ -2,12 +2,19 @@
 (function () {
   'use strict';
   const cap = window.Capacitor;
-  const isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
-  const P = isNative && typeof cap.registerPlugin === 'function' ? cap.registerPlugin('GokuAlarm') : null;
+  const platform = cap && typeof cap.getPlatform === 'function' ? cap.getPlatform() : 'web';
+  const isNative = !!cap && ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) || platform !== 'web');
+  // Sin empaquetador el plugin está en Capacitor.Plugins; si no, se registra por nombre
+  let P = null;
+  if (isNative) {
+    try { P = (cap.Plugins && cap.Plugins.GokuAlarm) || (typeof cap.registerPlugin === 'function' ? cap.registerPlugin('GokuAlarm') : null); } catch (e) { P = null; }
+  }
   const safe = async (fn, fallback) => { try { return await fn(); } catch (e) { return fallback; } };
 
   const N = {
     isNative: !!P,
+    /** Texto de diagnóstico para saber qué ve la app cuando no detecta Android. */
+    diag: () => `Capacitor: ${cap ? 'sí' : 'no'} · plataforma: ${platform} · nativo: ${isNative ? 'sí' : 'no'} · plugins: ${cap && cap.Plugins ? Object.keys(cap.Plugins).join(', ') || '(ninguno)' : '(n/d)'}`,
     /** Envía la configuración de la alarma al teléfono (hora, días, encendida). */
     sync: cfg => !P ? null : safe(() => {
       const [h, m] = String(cfg.alarmTime || '06:30').split(':').map(Number);

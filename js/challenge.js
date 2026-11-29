@@ -149,7 +149,7 @@
   async function renderAlarmBox() {
     const box = $('alarmBox'); if (!box) return;
     const N = window.Native, cfg = C.S.challenge;
-    if (!N || !N.isNative) { box.innerHTML = '<div class="warnbox">⏰ La alarma real funciona solo en la app instalada (APK). En el navegador la hora y los días quedan guardados.</div>'; return; }
+    if (!N || !N.isNative) { box.innerHTML = '<div class="warnbox">⏰ La alarma real funciona solo en la app instalada (APK). En el navegador la hora y los días quedan guardados.<div class="tiny muted" style="margin-top:8px">Diagnóstico: ' + esc(N ? N.diag() : 'native.js no cargó') + '</div></div>'; return; }
     const st = (await N.status()) || {};
     if (!$('alarmBox')) return;
     const ok = v => v ? '<span class="pill green">OK</span>' : '<span class="pill red">Falta</span>';
