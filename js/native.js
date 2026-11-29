@@ -18,7 +18,7 @@
     /** Envía la configuración de la alarma al teléfono (hora, días, encendida). */
     sync: cfg => !P ? null : safe(() => {
       const [h, m] = String(cfg.alarmTime || '06:30').split(':').map(Number);
-      return P.schedule({ enabled: !!cfg.alarmOn, hour: h || 0, minute: m || 0, days: cfg.alarmDays || [] });
+      return P.schedule({ enabled: !!cfg.alarmOn, hour: h || 0, minute: m || 0, days: cfg.alarmDays || [], level: cfg.alarmLevel || 'hard' });
     }, null),
     status: () => !P ? null : safe(() => P.status(), null),
     test: seconds => !P ? null : safe(() => P.test({ seconds: seconds || 60 }), null),

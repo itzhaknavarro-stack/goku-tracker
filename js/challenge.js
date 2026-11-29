@@ -4,7 +4,10 @@
   const C = window.Core, D = C.D, UI = window.UI, esc = UI.esc;
   const Q = window.QUESTIONS || [], P = window.PODCASTS || [], T = window.TOPICS || {};
   const $ = id => document.getElementById(id);
-  const W = { pod: P[0]?.id, run: null, autoPlay: false };
+  const W = { pod: P[0]?.id, run: null, autoPlay: false, ringing: false, level: 'hard' };
+  const LEVELS = { easy: ['Fácil', 'Tiene botón «Salir»: puedes apagar la alarma, pero no se marca el hábito.'], hard: ['Difícil', 'No se apaga hasta responder todas las preguntas, bien o mal. Las falladas quedan en tu registro.'], veryhard: ['Muy difícil', 'No se apaga hasta acertar todas: las que falles vuelven al final de la fila.'] };
+  const strict = () => W.ringing && W.level !== 'easy';
+  const requeueOnMiss = () => !W.ringing || W.level !== 'hard';
 
   /* ---------- Selección de preguntas: prioriza las no vistas y las falladas ---------- */
   function pickQuestions(topic, n) {
@@ -25,7 +28,7 @@
     opts = opts || {};
     const cfg = C.S.challenge, qs = pickQuestions(cfg.topic, cfg.count);
     if (!qs.length) { UI.toast('No hay preguntas para ese tema'); return; }
-    W.ringing = !!opts.alarm;
+    W.ringing = !!opts.alarm; W.level = C.S.challenge.alarmLevel || 'hard';
     W.run = { qs, queue: qs.map((_, i) => i), first: {}, answered: null, startedAt: Date.now(), total: qs.length, misses: 0, test: !!opts.test };
     if (W.ringing && window.Native) window.Native.quiet(true); // baja el volumen mientras respondes
     $('quiz').hidden = false; document.body.style.overflow = 'hidden';
@@ -38,12 +41,12 @@
     const letters = ['A', 'B', 'C', 'D', 'E'];
     const a = R.answered;
     box.innerHTML = `<div class="quiz-in">
-      <div class="quiz-top"><span>⛏️ DESAFÍO MATUTINO · ${esc(T[q.topic] || '').toUpperCase()}</span>${W.ringing && !R.test ? '<span class="pill red" style="white-space:nowrap">⏰ Sonando</span>' : '<button class="btn sm ghost" data-q="quit">Salir</button>'}</div>
+      <div class="quiz-top"><span>⛏️ DESAFÍO MATUTINO · ${esc(T[q.topic] || '').toUpperCase()}</span>${strict() && !R.test ? '<span class="pill red" style="white-space:nowrap">⏰ Sonando</span>' : '<button class="btn sm ghost" data-q="quit">' + (W.ringing && !R.test ? 'Apagar y salir' : 'Salir') + '</button>'}</div>
       <div class="qprog"><div style="width:${doneCount / R.total * 100}%"></div></div>
-      <div class="small muted">${doneCount} de ${R.total} correctas${R.misses ? ` · ${R.misses} para repetir` : ''}</div>
+      <div class="small muted">${doneCount} de ${R.total} ${requeueOnMiss() ? 'correctas' : 'respondidas'}${R.misses && requeueOnMiss() ? ` · ${R.misses} para repetir` : ''}</div>
       <div class="qcard"><div class="qtag">${q.type === 'concept' ? 'Concepto' : q.type === 'vocab' ? 'Vocabulario' : 'Gramática'} · Podcast ${(P.find(p => p.id === q.podcast) || {}).n || ''}</div><div class="qt">${esc(q.q)}</div></div>
       <div class="opts">${q.opts.map((o, i) => `<button class="opt${a ? (i === q.ans ? ' ok' : i === a.pick ? ' bad' : '') : ''}" data-q="ans" data-i="${i}" ${a ? 'disabled' : ''}><b>${letters[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
-      ${a ? `<div class="feedback ${a.ok ? 'ok' : 'bad'}"><b>${a.ok ? '¡Correcto!' : 'Casi. Esta vuelve al final de la fila.'}</b><br>${esc(q.explain)}</div><button class="btn primary" style="min-height:52px;font-size:15px" data-q="next">${R.queue.length === 1 && a.ok ? 'Terminar y escuchar el podcast ▶' : 'Siguiente →'}</button>` : ''}
+      ${a ? `<div class="feedback ${a.ok ? 'ok' : 'bad'}"><b>${a.ok ? '¡Correcto!' : requeueOnMiss() ? 'Casi. Esta vuelve al final de la fila.' : 'Incorrecta (queda en tu registro). La correcta está en verde.'}</b><br>${esc(q.explain)}</div><button class="btn primary" style="min-height:52px;font-size:15px" data-q="next">${R.queue.length === 1 && (a.ok || !requeueOnMiss()) ? 'Terminar y escuchar el podcast ▶' : 'Siguiente →'}</button>` : ''}
     </div>`;
   }
   function answer(i) {
@@ -54,7 +57,7 @@
   }
   function next() {
     const R = W.run, idx = R.queue.shift();
-    if (!R.answered.ok) { R.queue.push(idx); R.misses++; }
+    if (!R.answered.ok) { R.misses++; if (requeueOnMiss()) R.queue.push(idx); } // modo Difícil: basta responder (bien o mal)
     R.answered = null;
     if (!R.queue.length) return finish();
     renderQuiz();
@@ -62,8 +65,8 @@
   function quit() {
     if (W.run && W.run.test) { endRing(); closeQuiz(); UI.render(); return; }
     if (!confirm('¿Salir del desafío? No se marcará el hábito de hoy.')) return;
-    const R = W.run; if (R) { C.recordChallenge({ topic: C.S.challenge.topic, count: R.total, correctFirst: Object.values(R.first).filter(Boolean).length, completed: false, answers: R.first }); C.save(); }
-    closeQuiz(); UI.render();
+    const R = W.run; if (R) { C.recordChallenge({ topic: C.S.challenge.topic, count: R.total, correctFirst: Object.values(R.first).filter(Boolean).length, completed: false, answers: R.first, level: W.ringing ? W.level : undefined }); C.save(); }
+    endRing(); closeQuiz(); UI.render();
   }
   function endRing() { if (W.ringing && window.Native) window.Native.stop(); W.ringing = false; }
   function closeQuiz() { W.run = null; $('quiz').hidden = true; $('quiz').innerHTML = ''; document.body.style.overflow = ''; }
@@ -71,8 +74,9 @@
     const R = W.run, cfg = C.S.challenge, today = D.today();
     const correct = Object.values(R.first).filter(Boolean).length;
     if (R.test) { endRing(); closeQuiz(); UI.render(); UI.toast('Prueba completada ✓ La alarma funciona. No se registró nada.'); return; }
+    const lvl = W.ringing ? W.level : undefined;
     endRing();
-    C.recordChallenge({ topic: cfg.topic, count: R.total, correctFirst: correct, completed: true, seconds: Math.round((Date.now() - R.startedAt) / 1000), answers: R.first });
+    C.recordChallenge({ topic: cfg.topic, count: R.total, correctFirst: correct, completed: true, seconds: Math.round((Date.now() - R.startedAt) / 1000), answers: R.first, level: lvl, wrong: Object.entries(R.first).filter(([, ok]) => !ok).map(([id]) => id) });
     closeQuiz();
     const hid = C.habit(cfg.markHabit) && C.isActive(C.habit(cfg.markHabit), today) ? cfg.markHabit : null;
     const pod = podcastFor(cfg.topic);
@@ -82,12 +86,19 @@
     if (hid && !C.isDone(today, hid)) UI.commit(today, () => C.setDone(today, hid, true), { label: 'Desafío matutino completado', video: false });
     else C.save();
     UI.toast(`Desafío completado · ${correct}/${R.total} a la primera${hid ? ' · hábito marcado' : ''}`);
-    if (W.autoPlay) { const au = $('podAudio'); if (au) au.play().catch(() => { }); }
+    if (W.autoPlay) { const au = $('podAudio'); if (au) au.play().catch(() => UI.toast('Toca ▶ para escuchar el podcast')); }
     setTimeout(() => $('playerCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   }
   function podcastFor(topic) {
-    const direct = P.find(p => p.topic === topic); if (direct) return direct;
-    const st = C.S.podcasts; return [...P].sort((a, b) => D.cmp(st[a.id]?.last || '', st[b.id]?.last || ''))[0];
+    const st = C.S.podcasts;
+    if (C.S.challenge.podPick === 'topic') {
+      const direct = P.find(p => p.topic === topic); if (direct) return direct;
+      return [...P].sort((a, b) => D.cmp(st[a.id]?.last || '', st[b.id]?.last || ''))[0];
+    }
+    // Al azar, evitando repetir el último que escuchaste
+    const lastId = [...P].sort((a, b) => D.cmp(st[b.id]?.last || '', st[a.id]?.last || ''))[0]?.id;
+    const pool = P.length > 1 ? P.filter(p => p.id !== lastId || !st[p.id]?.last) : P;
+    return pool[Math.floor(Math.random() * pool.length)] || P[0];
   }
 
   /* ---------- Transcripción: oraciones con tiempo proporcional al largo ---------- */
@@ -126,6 +137,11 @@
       </div>
       <div class="chips" style="margin-top:10px">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<button class="chip-btn${cfg.alarmDays.includes(i) ? ' on' : ''}" data-c="aday" data-v="${i}">${d}</button>`).join('')}</div>
       <label class="toggle" style="margin-top:12px"><input type="checkbox" data-c="autoplay" ${cfg.autoplay ? 'checked' : ''}> Reproducir el podcast automáticamente al terminar</label>
+      <div class="field" style="margin-top:12px">Podcast que suena al terminar</div>
+      <div class="chips" style="margin:6px 0 4px">${[['random', 'Al azar'], ['topic', 'El del tema']].map(([k, l]) => `<button class="chip-btn${(cfg.podPick || 'random') === k ? ' on' : ''}" data-c="podpick" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="field" style="margin-top:14px">Dificultad de la alarma</div>
+      <div class="chips" style="margin:6px 0 4px">${Object.entries(LEVELS).map(([k, [l]]) => `<button class="chip-btn${(cfg.alarmLevel || 'hard') === k ? ' on' : ''}" data-c="alevel" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="tiny muted">${esc(LEVELS[cfg.alarmLevel || 'hard'][1])}</div>
       <div id="alarmBox" style="margin-top:12px"></div>
     </section>
     ${pod ? `<section class="player" id="playerCard">
@@ -137,9 +153,11 @@
       ${pod.note ? `<div class="warnbox" style="margin-top:10px">${esc(pod.note)}</div>` : ''}
       <details style="margin-top:12px"><summary class="small" style="cursor:pointer;color:#e0ccff;font-weight:700">📘 Vocabulario del podcast (${pod.vocab.length})</summary><div class="vocab">${pod.vocab.map(([en, es]) => `<div><b>${esc(en)}</b>${esc(es)}</div>`).join('')}</div></details>
     </section>` : ''}
+    ${(() => { const bad = Q.map(q => ({ q, s: cfg.qstats[q.id] })).filter(x => x.s && x.s.seen > x.s.correct).sort((a, b) => (b.s.seen - b.s.correct) - (a.s.seen - a.s.correct)).slice(0, 8);
+      return bad.length ? `<section><h2>Registro de falladas</h2><div class="tiny muted" style="margin:4px 0 8px">Las que más fallas; el desafío las prioriza.</div><div class="tx"><table><thead><tr><th>Pregunta</th><th>Fallos</th></tr></thead><tbody>${bad.map(x => `<tr><td>${esc(x.q.q)}</td><td>${x.s.seen - x.s.correct}/${x.s.seen}</td></tr>`).join('')}</tbody></table></div></section>` : ''; })()}
     <section><h2>Tu avance</h2>
       <div class="cards" style="margin-top:10px;margin-bottom:8px">${acc.map(a => `<div class="kpi"><div class="k">${esc(T[a.k])}</div><div class="v">${a.s ? Math.round(a.c / a.s * 100) + '%' : '—'}</div><div class="s">${a.s} respuestas · ${a.n} preguntas</div></div>`).join('')}<div class="kpi"><div class="k">Desafíos completos</div><div class="v">${lastDone.length}</div></div></div>
-      <div class="tx"><table><thead><tr><th>Fecha</th><th>Tema</th><th>A la primera</th><th>Estado</th></tr></thead><tbody>${hist.slice(0, 20).map(h => `<tr><td>${D.short(h.date)}</td><td>${esc(T[h.topic] || h.topic)}</td><td>${h.correctFirst}/${h.count}</td><td>${h.completed ? '✅' : '—'}</td></tr>`).join('') || '<tr><td colspan="4">Aún no hay desafíos.</td></tr>'}</tbody></table></div>
+      <div class="tx"><table><thead><tr><th>Fecha</th><th>Tema</th><th>A la primera</th><th>Estado</th></tr></thead><tbody>${hist.slice(0, 20).map(h => `<tr><td>${D.short(h.date)}</td><td>${esc(T[h.topic] || h.topic)}${h.level ? ' · ⏰' + esc((LEVELS[h.level] || [''])[0]) : ''}</td><td>${h.correctFirst}/${h.count}</td><td>${h.completed ? '✅' : '—'}</td></tr>`).join('') || '<tr><td colspan="4">Aún no hay desafíos.</td></tr>'}</tbody></table></div>
     </section>`;
     bindPlayer(pod, segs);
     renderAlarmBox();
@@ -169,7 +187,7 @@
   }
   const syncAlarm = () => { if (window.Native && window.Native.isNative) window.Native.sync(C.S.challenge).then(() => renderAlarmBox()); };
   async function onRing(test) {
-    if (W.run) return;
+    if (W.run) { if (!W.ringing) { W.ringing = true; W.level = C.S.challenge.alarmLevel || 'hard'; W.run.test = !!test; renderQuiz(); window.Native && window.Native.quiet(true); } return; } // el quiz ya estaba abierto: ahora no se puede salir
     if (!test && C.challengeDoneToday()) { window.Native.stop(); UI.toast('Ya hiciste el desafío de hoy ✓'); return; }
     UI.V.tab = 'challenge'; UI.show('challenge');
     start({ alarm: true, test: !!test });
@@ -181,7 +199,7 @@
     const els = [...document.querySelectorAll('#transcript .seg')];
     const calc = () => { if (isFinite(au.duration) && au.duration > 0) bounds = segs.map(s => [s.f0 * au.duration, s.f1 * au.duration]); };
     au.addEventListener('loadedmetadata', () => { calc(); const pos = C.S.podcasts[pod.id]?.pos; if (pos && pos < au.duration - 5) au.currentTime = pos; });
-    au.addEventListener('error', () => { $('podMissing').hidden = false; });
+    au.addEventListener('error', () => { $('podMissing').hidden = false; UI.toast('No encuentro el audio de este podcast'); });
     au.addEventListener('timeupdate', () => {
       if (!bounds) calc(); if (!bounds) return;
       const t = au.currentTime, i = bounds.findIndex(b => t < b[1]);
@@ -206,6 +224,8 @@
     if (c === 'topic') { cfg.topic = v; C.save(); render(); }
     if (c === 'aday') { const i = +v; cfg.alarmDays = cfg.alarmDays.includes(i) ? cfg.alarmDays.filter(x => x !== i) : [...cfg.alarmDays, i].sort(); C.save(); render(); syncAlarm(); }
     if (c === 'pod') { W.pod = v; render(); }
+    if (c === 'alevel') { cfg.alarmLevel = v; C.save(); render(); syncAlarm(); return; }
+    if (c === 'podpick') { cfg.podPick = v; C.save(); render(); }
     if (c === 'perm') { window.Native && window.Native.openSettings(v); return; }
     if (c === 'alarmtest') { window.Native && window.Native.test(60).then(() => UI.toast('Listo: sonará en 1 minuto. Bloquea el teléfono.')); return; }
     if (c === 'rate') { const au = $('podAudio'); if (au) au.playbackRate = +v; document.querySelectorAll('[data-c=rate]').forEach(b => b.classList.toggle('on', b === el)); }

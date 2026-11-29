@@ -36,6 +36,7 @@
     N.onRing(e => window.Challenge.onRing(e && e.test));
     const check = async () => { const r = await N.ringing(); if (r && r.ringing) window.Challenge.onRing(r.test); };
     check();
+    setInterval(() => { if (document.visibilityState === 'visible') check(); }, 4000); // por si la alarma empieza con la app abierta
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { check(); window.Challenge.refreshAlarm(); } });
     N.autoBackup(C);
   }
