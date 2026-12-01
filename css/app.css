@@ -23,7 +23,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 /* Navegación inferior */
 .app-nav{position:fixed;left:0;right:0;bottom:0;z-index:90;background:#0c1523f2;border-top:1px solid var(--border);padding:8px 10px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(20px)}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:620px;margin:0 auto}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:620px;margin:0 auto}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid transparent;background:transparent;color:#8498b6;border-radius:12px;padding:6px 2px;font-size:10px;font-weight:600;min-height:54px}
 .tabs button .ti{font-size:20px;line-height:1}
 .tabs button[aria-selected=true]{color:#f6d18d;background:#dfb96712;border-color:#e4bc6f14}
@@ -298,3 +298,34 @@ footer{font-size:11px;color:#6f85a2;text-align:center;padding:10px 0}
   .header-pill{font-size:9px;padding:6px 8px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== English Quest ===== */
+.tabs button[data-tab=quest][aria-selected=true]{color:#7ee0c0;background:#7ee0c010;border-color:#7ee0c018}
+.qhero{background:radial-gradient(ellipse at 20% 40%,#7ee0c022,transparent 65%),#13222b;border-color:#7ee0c033}
+.qmedals{display:flex;gap:6px}.qm{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px dashed #ffffff30;color:#7d8fa8;font-size:17px}.qm.on{border:1px solid #f5c76a88;background:#f5c76a18}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.qzone{background:linear-gradient(135deg,color-mix(in srgb,var(--c1) 70%,#0a101a),color-mix(in srgb,var(--c2) 45%,#0a101a));border-color:#ffffff14}
+.qzone.lock{filter:saturate(.35);opacity:.75}
+.qz-t{font-size:16px;font-weight:800}
+.qrivals{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.qr{display:flex;align-items:center;gap:10px;background:#0a101a88;border-radius:14px;padding:10px 12px}.qr.off{opacity:.55}
+.qr-i{font-size:26px}.qr-b{flex:1;min-width:0;line-height:1.35}
+.qfilters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.dentry{border-bottom:1px solid #ffffff0d}
+.dhead{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:none;border:0;color:inherit;padding:11px 2px;min-height:48px}
+.dhead.tl{border-bottom:1px solid #ffffff0d}
+.dbody{padding:2px 2px 12px;font-size:14px;line-height:1.5}
+.st{font-size:10px;font-weight:800;padding:4px 8px;border-radius:99px;white-space:nowrap;background:#ffffff0d;color:#a1afc3}
+.st1{color:#79b7ff}.st2{color:#86ef9b}.st3{color:#86ef9b;background:#86ef9b14}.st4{color:#f5c76a;background:#f5c76a14}.st5{color:#ff8585;background:#ff858514}
+.tmodel{background:#0f1824;border-radius:10px;padding:9px 11px;margin:6px 0;font-size:14px}
+.ap-h{font-weight:800;font-size:15px;margin-bottom:8px}.ap-b{display:grid;gap:5px;font-size:14px}.ap-t{font-size:11px;font-weight:800;letter-spacing:.6px;color:#f5c76a;margin:14px 0 4px;text-transform:uppercase}
+#qfight{position:fixed}
+.qhp{height:10px;border-radius:9px;background:#ffffff12;overflow:hidden}.qhp span{display:block;height:100%;background:linear-gradient(90deg,#ff8585,#f5c76a);transition:width .35s}
+.qtime{height:5px;border-radius:9px;background:#ffffff10;overflow:hidden}.qtime div{height:100%;background:#79b7ff;transition:width 1s linear}
+.qline{display:flex;gap:10px;align-items:center;background:#162233;border-radius:14px;padding:10px 12px;font-size:14px}.qline span{font-size:28px}
+.qhint{min-height:0;white-space:pre-line;font-size:13px;color:#f5c76a}
+.qans{min-height:58px;border:1px dashed #ffffff2a;border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qpool{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chipw{border:1px solid #ffffff22;background:#1a2637;color:var(--text);border-radius:10px;padding:10px 14px;font-size:16px;min-height:44px}
+.qsheet{position:fixed;inset:0;background:#070c14ee;display:flex;align-items:flex-end;justify-content:center;z-index:5;padding:16px}
+.qsheet-in{background:#121b29;border:1px solid #ffffff18;border-radius:20px;padding:18px;width:100%;max-width:560px}
