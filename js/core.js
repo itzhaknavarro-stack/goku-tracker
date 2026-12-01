@@ -59,6 +59,9 @@
     return [{ id: 'min_' + id, name: 'Versión mínima', xp: .4, cash: 0 }];
   }
 
+  function blankQuest() {
+    return { xp: 0, dayXp: {}, medals: [], final: false, beaten: {}, ch: {}, taller: {}, settings: { timer: 40, markHabit: true }, sessions: 0 };
+  }
   function blankState() {
     return {
       schema: 4, createdAt: new Date().toISOString(),
@@ -71,7 +74,8 @@
       wallet: { legacyAmount: 0, legacyKi: 0, legacyEstimate: false, months: {}, redemptions: [], items: DEFAULT_ITEMS.map(x => ({ ...x })), goal: 'r4', filter: 'Todas', log: [] },
       cinema: { enabled: false, sound: true, seconds: 12, seen: {} },
       challenge: { alarmTime: '06:30', alarmDays: [0, 1, 2, 3, 4], count: 5, topic: 'mixto', markHabit: 'ingles', autoplay: true, history: [], qstats: {} },
-      podcasts: {}                    // id → { plays, last, pos }
+      podcasts: {},                   // id → { plays, last, pos }
+      quest: blankQuest()             // English Quest: XP, medallas, repaso por desafío, taller
     };
   }
 
@@ -90,7 +94,7 @@
   }
   function normalize(x) {
     const b = blankState();
-    const s = { ...b, ...x, wallet: { ...b.wallet, ...(x.wallet || {}) }, cinema: { ...b.cinema, ...(x.cinema || {}) }, challenge: { ...b.challenge, ...(x.challenge || {}) } };
+    const s = { ...b, ...x, wallet: { ...b.wallet, ...(x.wallet || {}) }, cinema: { ...b.cinema, ...(x.cinema || {}) }, challenge: { ...b.challenge, ...(x.challenge || {}) }, quest: { ...b.quest, ...(x.quest || {}), settings: { ...b.quest.settings, ...((x.quest || {}).settings || {}) } } };
     s.habits.forEach(h => { if (!s.subDefs[h.id]) s.subDefs[h.id] = defaultSubDefs(h.id); });
     return s;
   }
@@ -143,7 +147,13 @@
     const from = S.baseline ? S.baseline.date : '0000-00-00';
     let total = S.baseline ? S.baseline.xp : 0;
     for (const iso of dataDates()) if (iso > from) total += xp(iso);
+    total += questBonus();
     return Math.round(total * 100) / 100;
+  }
+  /* XP de inglés → nivel de Guerrero: 1 punto cada 200 XP de inglés, con tope de 0,5 por día (no infla la transformación diaria) */
+  function questBonus() {
+    const d = (S.quest && S.quest.dayXp) || {};
+    return Object.values(d).reduce((a, x) => a + Math.min(0.5, x / 200), 0);
   }
   function cumLevel(total) { let L = 0; while (10 * (L + 1) * (L + 2) / 2 <= total + 1e-9) L++; return { L, cur: 10 * L * (L + 1) / 2, next: 10 * (L + 1) * (L + 2) / 2 }; }
   function monthSummary(ym) {
@@ -353,7 +363,7 @@
   /* v3 sobre datos existentes: reemplaza ese mes y conserva los otros meses y el historial de desafíos */
   function mergeV3(T, month) {
     const keep = Object.fromEntries(Object.entries(S.days).filter(([iso]) => !iso.startsWith(month) && !(T.baseline && iso <= T.baseline.date)));
-    const out = { ...T, days: { ...T.days, ...keep }, challenge: S.challenge, podcasts: S.podcasts };
+    const out = { ...T, days: { ...T.days, ...keep }, challenge: S.challenge, podcasts: S.podcasts, quest: S.quest };
     out.habits = [...T.habits, ...S.habits.filter(h => !T.habits.some(x => x.id === h.id))];
     return out;
   }
@@ -378,7 +388,7 @@
     weekMission, setWeek, weekStatus,
     monthCfg, rateOf, monthSources, monthEconomy, walletTotals, mutate, redeem, logMove,
     recordChallenge, challengeDoneToday,
-    migrateV3, parseBackup, mergeV3, applyState, safetyCopy, exportPayload, describe,
+    questBonus, migrateV3, parseBackup, mergeV3, applyState, safetyCopy, exportPayload, describe,
     _setState: x => { S = x; }
   };
   G.Core = Core;

@@ -11,13 +11,14 @@
   });
   UI.init();
   window.Challenge.init();
+  window.Quest.init();
 
   // Pide almacenamiento persistente para que Android no borre los datos por espacio
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
 
   // Rutas: #hoy, #desafio (abre y comienza el quiz), #challenge, #stats, #progress
   const hash = location.hash.replace('#', '');
-  const map = { hoy: 'today', today: 'today', desafio: 'challenge', challenge: 'challenge', stats: 'stats', estadisticas: 'stats', progress: 'progress', progreso: 'progress' };
+  const map = { hoy: 'today', today: 'today', desafio: 'challenge', challenge: 'challenge', stats: 'stats', estadisticas: 'stats', progress: 'progress', progreso: 'progress', quest: 'quest', ingles: 'quest' };
   UI.show(map[hash] || 'today');
   if (hash === 'desafio' && !C.challengeDoneToday()) setTimeout(() => window.Challenge.start(), 300);
 

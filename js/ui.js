@@ -363,6 +363,7 @@
     else if (V.tab === 'stats') renderStats();
     else if (V.tab === 'progress') renderProgress();
     else if (V.tab === 'challenge' && window.Challenge) window.Challenge.render();
+    else if (V.tab === 'quest' && window.Quest) window.Quest.render();
     const dot = $('chDot'); if (dot) dot.hidden = C.challengeDoneToday();
   }
   function show(tab) {

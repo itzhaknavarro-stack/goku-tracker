@@ -12,8 +12,8 @@
   /* ---------- Selección de preguntas: prioriza las no vistas y las falladas ---------- */
   function pickQuestions(topic, n) {
     const pool = Q.filter(q => topic === 'mixto' || q.topic === topic);
-    const st = C.S.challenge.qstats;
-    const score = q => { const s = st[q.id]; if (!s || !s.seen) return -1 + Math.random() * .5; return s.correct / s.seen + Math.random() * .6 + (s.last === D.today() ? 1 : 0); };
+    const st = C.S.challenge.qstats, pr = id => (window.EQ && window.EQ.priority ? window.EQ.priority(id) : 0);
+    const score = q => { const s = st[q.id]; let v; if (!s || !s.seen) v = -1 + Math.random() * .5; else v = s.correct / s.seen + Math.random() * .6 + (s.last === D.today() ? 1 : 0); return v - pr(q.id) * 0.5; };
     const sorted = pool.map(q => [score(q), q]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     let chosen = sorted.slice(0, n);
     if (topic === 'mixto') { // reparte entre temas
@@ -75,6 +75,7 @@
     const correct = Object.values(R.first).filter(Boolean).length;
     if (R.test) { endRing(); closeQuiz(); UI.render(); UI.toast('Prueba completada ✓ La alarma funciona. No se registró nada.'); return; }
     const lvl = W.ringing ? W.level : undefined;
+    if (window.EQ && window.EQ.noteBatch) window.EQ.noteBatch(R.first);
     endRing();
     C.recordChallenge({ topic: cfg.topic, count: R.total, correctFirst: correct, completed: true, seconds: Math.round((Date.now() - R.startedAt) / 1000), answers: R.first, level: lvl, wrong: Object.entries(R.first).filter(([, ok]) => !ok).map(([id]) => id) });
     closeQuiz();
