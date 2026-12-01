@@ -1,9 +1,9 @@
 /* Service worker: deja la app y sus medios disponibles sin internet.
    Sube VERSION cada vez que cambies archivos para que el teléfono descargue la nueva versión. */
-const VERSION = 'goku-v4-fase2-001';
+const VERSION = 'goku-v4-fase3-001';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/core.js', 'js/ui.js', 'js/challenge.js', 'js/native.js', 'js/app.js', 'js/content-podcasts.js', 'js/content-questions.js',
+  'js/core.js', 'js/content-bank.js', 'js/content-bank-p1.js', 'js/content-bank-p2.js', 'js/content-bank-p3.js', 'js/content-lex.js', 'js/quest-engine.js', 'js/quest.js', 'js/ui.js', 'js/challenge.js', 'js/native.js', 'js/app.js', 'js/content-podcasts.js', 'js/content-questions.js',
   'icons/icon-192.png', 'icons/icon-512.png'
 ];
 const MEDIA = [
